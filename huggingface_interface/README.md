@@ -57,6 +57,21 @@ Feel free to modify the `example.py` script to suit your translation needs.
 
 ### Fine-tuning with LoRA
 
+> **Check normalization before training.** In [train_lora.py](train_lora.py), `preprocess_batch` uses `src_lang` to select the normalizer for the text it receives. For target lines, the script therefore passes the target language as `src_lang` and sets `is_target=True` to omit the language tags.
+>
+> For Hindi and Bengali, the default normalizer removes the zero-width non-joiner (`U+200C`) and zero-width joiner (`U+200D`). If your dataset relies on this distinction, compare the following inputs before fine-tuning. With IndicTransToolkit 1.1.1 and indic-nlp-library-itt 0.1.1, all three produce the same target text.
+
+```python
+from IndicTransToolkit import IndicProcessor
+
+processor = IndicProcessor(inference=False)
+samples = ["क्ष", "क्\u200cष", "क्\u200dष"]
+targets = processor.preprocess_batch(
+    samples, src_lang="hin_Deva", tgt_lang="eng_Latn", is_target=True
+)
+print(ascii(targets))
+```
+
 Before starting with fine-tuning IndicTrans2 models, you will need to restructure the training data in the following format.
 
 ```
