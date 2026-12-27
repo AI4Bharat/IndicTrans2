@@ -82,6 +82,7 @@ Here is the list of languages supported by the IndicTrans2 models:
   - [Training your own SPM models and learning Fairseq dictionary](#training-your-own-spm-models-and-learning-fairseq-dictionary)
 - [Training / Fine-tuning](#training--fine-tuning)
 - [Inference](#inference)
+  - [Hindi to English on CPU](huggingface_interface/README.md#hindi-to-english-on-cpu)
   - [Fairseq Inference](#fairseq-inference)
   - [CT2 Inference](#ct2-inference)
 - [Evaluations](#evaluations)
