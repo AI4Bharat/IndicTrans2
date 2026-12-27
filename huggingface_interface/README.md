@@ -6,6 +6,62 @@ In this section, we provide details on how to use our [IndicTrans2](https://gith
 
 > Note: We have migrated IndicTrans2 tokenizer for HF compatible IndicTrans2 models to [IndicTransToolkit](https://github.com/VarunGumma/IndicTransToolkit) and will be maintained separately there from now onwards. This is automatically installed when you call `install.sh` script in `huggingface_interface`.
 
+### Hindi to English on CPU
+
+For a first translation, use the distilled **Indic-En** model. This example
+downloads just one checkpoint and runs without Fairseq, CUDA or FlashAttention.
+You can skip the setup and conversion sections below.
+
+Sign in to Hugging Face and request access on the
+[200M model page](https://huggingface.co/ai4bharat/indictrans2-indic-en-dist-200M).
+Once you have access, create a [read token](https://huggingface.co/settings/tokens)
+for the same account. On Linux with Python 3.12, run these commands and paste
+the token at the login prompt.
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+python -m pip install transformers==4.53.2 "huggingface_hub>=0.34,<1" indictranstoolkit==1.1.1 sentencepiece
+hf auth login
+```
+
+Save the following as `translate.py`. The first run downloads the model and
+tokenizer into the Hugging Face cache. Since `trust_remote_code=True` runs
+Python from the model repository, review the
+[pinned revision](https://huggingface.co/ai4bharat/indictrans2-indic-en-dist-200M/tree/d66a2122ad6d28184f3dc3797b652bd80ae3f65f)
+before running it.
+
+```python
+import torch
+from IndicTransToolkit import IndicProcessor
+from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
+
+model_id = "ai4bharat/indictrans2-indic-en-dist-200M"
+revision = "d66a2122ad6d28184f3dc3797b652bd80ae3f65f"
+tokenizer = AutoTokenizer.from_pretrained(model_id, revision=revision, trust_remote_code=True)
+model = AutoModelForSeq2SeqLM.from_pretrained(
+    model_id, revision=revision, trust_remote_code=True, attn_implementation="eager"
+).eval()
+
+processor = IndicProcessor(inference=True)
+batch = processor.preprocess_batch(
+    ["आज मौसम अच्छा है।"], src_lang="hin_Deva", tgt_lang="eng_Latn"
+)
+inputs = tokenizer(batch, return_tensors="pt", return_attention_mask=True)
+with torch.inference_mode():
+    outputs = model.generate(**inputs, num_beams=1, do_sample=False, max_length=64)
+decoded = tokenizer.batch_decode(outputs, skip_special_tokens=True)
+print(processor.postprocess_batch(decoded, lang="eng_Latn")[0])
+```
+
+Run `python translate.py`. You should see an English sentence meaning
+“The weather is nice today.” To translate another sentence, replace the Hindi
+text and run the script again.
+
+If the download returns HTTP 401 or 403, run `hf auth whoami` and check that
+the account shown has access to the **Indic-En** checkpoint linked above.
+
 ### Setup
 
 To get started, follow these steps to set up the environment:
