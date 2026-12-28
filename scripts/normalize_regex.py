@@ -43,21 +43,21 @@ def wrap_with_dnt_tag(src: str, tgt: str, pattern: str) -> Tuple[str, str]:
             are wrapped in `<dnt>` and `</dnt>` tags in case of pattern matches.
     """
     
-    # find matches in src and tgt sentence
-    src_matches = set(re.findall(pattern, src))
-    tgt_matches = set(re.findall(pattern, tgt))
-    
-    # find matches that are present in both src and tgt
-    common_matches = src_matches.intersection(tgt_matches)
-    
-    # wrap common match with <dnt> and </dnt> tag
-    for match in common_matches:
-        src = src.replace(match, f' <dnt> {match} </dnt> ')
-        tgt = tgt.replace(match, f' <dnt> {match} </dnt> ')
-    
-    src = re.sub("\s+", " ", src)
-    tgt = re.sub("\s+", " ", tgt)
-    
+    # Later patterns must not match inside spans protected by earlier ones.
+    matcher = re.compile(r"<dnt>.*?</dnt>(*SKIP)(*F)|(?:" + pattern + r")")
+    common_matches = {m.group() for m in matcher.finditer(src)}.intersection(
+        m.group() for m in matcher.finditer(tgt)
+    )
+
+    def wrap(match):
+        value = match.group()
+        if value in common_matches:
+            return f" <dnt> {value} </dnt> "
+        return value
+
+    src = re.sub(r"\s+", " ", matcher.sub(wrap, src))
+    tgt = re.sub(r"\s+", " ", matcher.sub(wrap, tgt))
+
     return src, tgt
 
 
